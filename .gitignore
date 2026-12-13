@@ -1,0 +1,4 @@
+.DS_Store
+/dishw4
+data/sales.sqlite*
+data/sales.bolt

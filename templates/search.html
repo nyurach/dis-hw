@@ -1,0 +1,64 @@
+{{define "content"}}
+<div class="card">
+  <form method="get" action="/">
+    <div style="margin-bottom:12px" class="seg">{{range .Sources}}<a href="{{.URL}}" class="{{if .On}}on{{end}}">{{.Label}}</a>{{end}}</div>
+    <input type="hidden" name="source" value="{{.Source}}">
+    <div class="filters">
+      <label>Text (ID, order, customer, product, store, city, rep)
+        <input name="q" value="{{.Q.Get "q"}}" size="34" placeholder="e.g. Emma Wilson, T02004099, Laptop">
+      </label>
+      <label>Country
+        <select name="country"><option value="">any</option>
+          {{$v := .Q.Get "country"}}{{range .Countries}}<option {{if eq . $v}}selected{{end}}>{{.}}</option>{{end}}
+        </select>
+      </label>
+      <label>Category
+        <select name="category"><option value="">any</option>
+          {{$v := .Q.Get "category"}}{{range .Categories}}<option {{if eq . $v}}selected{{end}}>{{.}}</option>{{end}}
+        </select>
+      </label>
+      <label>Status
+        <select name="status"><option value="">any</option>
+          {{$v := .Q.Get "status"}}{{range .Statuses}}<option {{if eq . $v}}selected{{end}}>{{.}}</option>{{end}}
+        </select>
+      </label>
+      <label>From <input type="date" name="from" value="{{.Q.Get "from"}}"></label>
+      <label>To <input type="date" name="to" value="{{.Q.Get "to"}}"></label>
+      <button type="submit">Search</button>
+      <a href="/?source={{.Source}}" class="muted">reset</a>
+    </div>
+  </form>
+</div>
+
+<div class="card">
+  <p class="muted" style="margin-top:0">
+    {{if .Total}}{{.From}}–{{.To}} of <b>{{.Total}}</b> records{{else}}No records found{{end}}
+    {{if eq .Source "all"}}: everything, searched in both databases and merged (shared records shown once)
+    {{else if eq .Source "sql"}}: records that exist only in the SQL database (SQLite)
+    {{else if eq .Source "nosql"}}: records that exist only in the NoSQL database (bbolt)
+    {{else}}: records stored in both databases, kept in sync by replication{{end}}
+  </p>
+  <table>
+    <tr><th>Stored in</th><th>Transaction</th><th>Date</th><th>Customer</th><th>Product</th><th>Store</th>
+        <th class="num">Qty</th><th class="num">Sales</th><th>Status</th><th class="num">Ver</th></tr>
+    {{range .Rows}}
+    <tr>
+      <td>{{template "loc" .}}</td>
+      <td><a href="/tx/{{.T.TransactionID}}">{{.T.TransactionID}}</a><br><span class="muted">{{.T.OrderID}}</span></td>
+      <td>{{dt .T.OrderedAt}}</td>
+      <td>{{.T.Customer.Name}}<br><span class="muted">{{.T.Customer.ID}} · {{.T.CustomerSegment}}</span></td>
+      <td>{{.T.Product.Name}}<br><span class="muted">{{.T.Product.Category}}</span></td>
+      <td>{{.T.Store.Name}}<br><span class="muted">{{.T.Store.City}}, {{.T.Store.Country}}</span></td>
+      <td class="num">{{.T.Quantity}}</td>
+      <td class="num">{{money .T.SalesAmount}}</td>
+      <td>{{.T.OrderStatus}}</td>
+      <td class="num">{{if .SQL}}{{.SQL.Version}}{{end}}{{if and .SQL .NoSQL}}/{{end}}{{if .NoSQL}}{{.NoSQL.Version}}{{end}}</td>
+    </tr>
+    {{end}}
+  </table>
+  <p>
+    {{if .HasPrev}}<a href="{{.PrevURL}}">← previous</a>{{end}}
+    {{if .HasNext}}&nbsp; <a href="{{.NextURL}}">next →</a>{{end}}
+  </p>
+</div>
+{{end}}

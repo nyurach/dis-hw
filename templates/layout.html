@@ -1,0 +1,81 @@
+{{define "layout"}}<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>{{.Title}} · Sales DB</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --ink:#1d2330; --muted:#6b7280; --line:#e3e6eb;
+          --sql:#2563eb; --nosql:#16a34a; --both:#9333ea; --warn:#d97706; --bad:#dc2626; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.45 system-ui, -apple-system, sans-serif; background:var(--bg); color:var(--ink); }
+  header { background:#1d2330; color:#fff; padding:10px 24px; display:flex; gap:24px; align-items:center; }
+  header b { font-size:15px; }
+  header a { color:#cbd5e1; text-decoration:none; }
+  header a:hover { color:#fff; }
+  main { padding:20px 24px; max-width:1400px; margin:0 auto; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:16px; margin-bottom:16px; }
+  h1 { font-size:20px; margin:0 0 12px; } h2 { font-size:16px; margin:0 0 10px; }
+  table { border-collapse:collapse; width:100%; }
+  th, td { text-align:left; padding:6px 8px; border-bottom:1px solid var(--line); vertical-align:top; }
+  th { font-weight:600; color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.03em; }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  a { color:var(--sql); }
+  form.inline { display:inline; }
+  input, select, button { font:inherit; padding:5px 8px; border:1px solid #cfd4dc; border-radius:5px; background:#fff; }
+  button { cursor:pointer; background:#1d2330; color:#fff; border-color:#1d2330; }
+  button.secondary { background:#fff; color:var(--ink); border-color:#cfd4dc; }
+  button.danger { background:var(--bad); border-color:var(--bad); }
+  a.btn { display:inline-block; padding:5px 12px; border-radius:5px; border:1px solid #1d2330; background:#1d2330;
+          color:#fff; text-decoration:none; }
+  a.btn.secondary { background:#fff; color:var(--ink); border-color:#cfd4dc; }
+  .choice { display:flex; gap:0; margin-bottom:16px; }
+  .choice label { border:1px solid #cfd4dc; padding:7px 14px; cursor:pointer; background:#fff; margin-right:-1px; }
+  .choice label:first-child { border-radius:5px 0 0 5px; } .choice label:last-child { border-radius:0 5px 5px 0; }
+  .choice input { display:none; }
+  .choice label:has(input:checked) { background:#1d2330; color:#fff; border-color:#1d2330; }
+  details summary { cursor:pointer; color:var(--sql); margin:14px 0 10px; }
+  .hint { font-size:12px; color:var(--muted); }
+  .toolbar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:14px; }
+  tr.editable td:first-child { color:var(--ink); font-weight:600; }
+  tr.editable input:not([type=checkbox]) { width:100%; max-width:320px; }
+  .filters { display:flex; flex-wrap:wrap; gap:8px; align-items:end; }
+  .filters label { display:flex; flex-direction:column; font-size:12px; color:var(--muted); gap:2px; }
+  .badge { display:inline-block; padding:1px 7px; border-radius:10px; font-size:12px; font-weight:600; color:#fff; white-space:nowrap; }
+  .b-sql { background:var(--sql); } .b-nosql { background:var(--nosql); } .b-both { background:var(--both); }
+  .b-warn { background:var(--warn); } .b-bad { background:var(--bad); } .b-muted { background:#9ca3af; }
+  .msg { padding:10px 14px; border-radius:6px; margin-bottom:14px; }
+  .msg.ok { background:#dcfce7; color:#14532d; } .msg.err { background:#fee2e2; color:#7f1d1d; }
+  .muted { color:var(--muted); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(380px, 1fr)); gap:16px; }
+  .kv td:first-child { color:var(--muted); width:42%; }
+  .diff { background:#fef3c7; }
+  .form-grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(210px, 1fr)); gap:10px 14px; }
+  .form-grid label { display:flex; flex-direction:column; font-size:12px; color:var(--muted); gap:2px; }
+  .stats { display:flex; gap:12px; flex-wrap:wrap; }
+  .stat { background:var(--card); border:1px solid var(--line); border-radius:8px; padding:10px 16px; min-width:150px; }
+  .stat b { display:block; font-size:22px; }
+  .seg a { padding:6px 12px; border:1px solid #cfd4dc; text-decoration:none; color:var(--ink); background:#fff; margin-right:-1px; }
+  .seg a:first-child { border-radius:5px 0 0 5px; } .seg a:last-child { border-radius:0 5px 5px 0; }
+  .seg a.on { background:#1d2330; color:#fff; border-color:#1d2330; }
+  code { background:#eef0f3; padding:1px 4px; border-radius:3px; }
+</style>
+</head>
+<body>
+<header>
+  <b>Sales transactions</b>
+  <a href="/">Search</a>
+  <a href="/new">New transaction</a>
+</header>
+<main>
+  {{with .Msg}}<div class="msg ok">{{.}}</div>{{end}}
+  {{with .Err}}<div class="msg err">{{.}}</div>{{end}}
+  {{template "content" .}}
+</main>
+</body>
+</html>{{end}}
+
+{{define "loc"}}{{/* badge for a Row */}}
+  {{if .Shared}}<span class="badge b-both">both</span>{{if or (not .SQL) (not .NoSQL) (not .InSync)}} <span class="badge b-warn">out of sync</span>{{end}}
+  {{else if .SQL}}<span class="badge b-sql">SQL</span>
+  {{else}}<span class="badge b-nosql">NoSQL</span>{{end}}
+{{end}}

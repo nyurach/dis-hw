@@ -1,0 +1,66 @@
+{{define "content"}}
+<p><a href="{{.Back}}">← back to search</a></p>
+<h1>Transaction {{.ID}}
+  {{if .Shared}}<span class="badge b-both">in both databases</span>
+    {{if not (and .SQL .NoSQL)}}<span class="badge b-warn">copying to bbolt…</span>
+    {{else if .InSync}}<span class="badge b-nosql">in sync</span>{{else}}<span class="badge b-warn">out of sync</span>{{end}}
+  {{else if .SQL}}<span class="badge b-sql">SQLite only</span>
+  {{else if .NoSQL}}<span class="badge b-nosql">bbolt only</span>{{end}}
+</h1>
+
+{{if .Fields}}
+{{if .Editing}}<form method="post" action="/tx/{{.ID}}/update">
+  <input type="hidden" name="version" value="{{.Edit.Version}}">{{end}}
+
+<div class="toolbar">
+  {{if .Editing}}
+    <button type="submit">Save</button>
+    <a class="btn secondary" href="/tx/{{.ID}}">Cancel</a>
+    <span class="muted">{{.Where}} Empty sales amount / profit are calculated.</span>
+  {{else if .Edit}}
+    <a class="btn" href="/tx/{{.ID}}?edit=1">Edit</a>
+    <form method="post" action="/tx/{{.ID}}/delete" class="inline"
+          onsubmit="return confirm('Delete {{.ID}}{{if .Shared}} from both databases{{end}}?')">
+      <input type="hidden" name="version" value="{{.Edit.Version}}">
+      <button class="danger">Delete{{if .Shared}} (from both){{end}}</button>
+    </form>
+    {{if not .Shared}}
+    <form method="post" action="/tx/{{.ID}}/replicate" class="inline">
+      <button class="secondary">Replicate to the other database</button>
+    </form>
+    {{end}}
+  {{end}}
+</div>
+
+<div class="card">
+  <table class="kv">
+    <tr><th>Field</th>
+      {{if .SQL}}<th>SQLite <span class="muted">(transactions + customers + stores + products)</span></th>{{end}}
+      {{if .NoSQL}}<th>bbolt <span class="muted">(one JSON document)</span></th>{{end}}</tr>
+    {{$sq := .SQL}}{{$ns := .NoSQL}}{{$editing := .Editing}}{{$cols := .Cols}}
+    {{range .Fields}}
+    {{if and $editing .Key}}
+    <tr class="editable"><td>{{.Name}}</td><td colspan="{{$cols}}">
+      {{if eq .Kind "datetime"}}
+        <input type="date" name="order_date" value="{{.Value}}" required style="width:auto">
+        <input type="time" step="1" name="order_time" value="{{.Value2}}" required style="width:auto">
+      {{else if eq .Kind "checkbox"}}
+        <input type="checkbox" name="{{.Key}}" {{if eq .Value "on"}}checked{{end}}>
+      {{else if eq .Kind "number"}}
+        <input type="number" name="{{.Key}}" value="{{.Value}}" {{if eq .Key "quantity"}}required{{end}}>
+      {{else if eq .Kind "auto"}}
+        <input name="{{.Key}}" value="{{.Value}}" placeholder="empty = calculated">
+      {{else}}
+        <input name="{{.Key}}" value="{{.Value}}"
+          {{if or (eq .Key "unit_price") (eq .Key "discount_percentage") (eq .Key "cost_amount")}}required{{end}}>
+      {{end}}
+    </td></tr>
+    {{else}}
+    <tr class="{{if and .Diff (not $editing)}}diff{{end}}"><td>{{.Name}}</td>{{if $sq}}<td>{{.SQL}}</td>{{end}}{{if $ns}}<td>{{.NoSQL}}</td>{{end}}</tr>
+    {{end}}
+    {{end}}
+  </table>
+</div>
+{{if .Editing}}</form>{{end}}
+{{end}}
+{{end}}

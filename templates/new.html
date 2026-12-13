@@ -1,0 +1,58 @@
+{{define "content"}}
+<h1>New transaction</h1>
+{{$v := .V}}{{$prices := .Prices}}
+<form method="post" action="/new" class="card" style="max-width:900px">
+
+  <div class="choice">
+    <label><input type="radio" name="placement" value="nosql" {{if eq (index $v "placement") "nosql"}}checked{{end}}>Only NoSQL (bbolt)</label>
+    <label><input type="radio" name="placement" value="sql" {{if eq (index $v "placement") "sql"}}checked{{end}}>Only SQL (SQLite)</label>
+    <label><input type="radio" name="placement" value="both" {{if eq (index $v "placement") "both"}}checked{{end}}>Both (replicated)</label>
+  </div>
+
+  <div class="form-grid">
+    <label>Customer ID <input name="customer_id" value="{{index $v "customer_id"}}" placeholder="e.g. C04140" required>
+      <span class="hint">existing ID, or a new one + name</span></label>
+    <label>Name (new customer only) <input name="customer_name" value="{{index $v "customer_name"}}"></label>
+    <label>Store <select name="store_id" required>
+      {{range .Stores}}<option value="{{.ID}}" {{if eq .ID (index $v "store_id")}}selected{{end}}>{{.Name}} ({{.City}})</option>{{end}}
+    </select></label>
+    <label>Product <select name="product_id" required>
+      {{range .Products}}<option value="{{.ID}}" {{if eq .ID (index $v "product_id")}}selected{{end}}>{{.Name}}{{with index $prices .ID}} · ~{{money .Price}}{{end}}</option>{{end}}
+    </select></label>
+    <label>Quantity <input type="number" name="quantity" value="{{index $v "quantity"}}" required></label>
+    <label>Unit price <input name="unit_price" value="{{index $v "unit_price"}}" placeholder="empty = typical price"></label>
+    <label>Discount % <input name="discount_percentage" value="{{index $v "discount_percentage"}}" placeholder="0"></label>
+    <label>Order status <select name="order_status">
+      {{$st := index $v "order_status"}}{{range .Statuses}}<option {{if eq . $st}}selected{{end}}>{{.}}</option>{{end}}
+    </select></label>
+    <label>Payment method <select name="payment_method"><option value="">–</option>
+      {{$pm := index $v "payment_method"}}{{range .Payments}}<option {{if eq . $pm}}selected{{end}}>{{.}}</option>{{end}}
+    </select></label>
+  </div>
+
+  <details>
+    <summary>More details (optional)</summary>
+    <div class="form-grid">
+      <label>Order date <input type="date" name="order_date" value="{{index $v "order_date"}}"><span class="hint">empty = today</span></label>
+      <label>Order time <input type="time" step="1" name="order_time" value="{{index $v "order_time"}}"><span class="hint">empty = now</span></label>
+      <label>Cost amount <input name="cost_amount" value="{{index $v "cost_amount"}}" placeholder="empty = typical cost"></label>
+      <label>Sales amount <input name="sales_amount" value="{{index $v "sales_amount"}}" placeholder="empty = calculated"></label>
+      <label>Profit <input name="profit" value="{{index $v "profit"}}" placeholder="empty = calculated"></label>
+      <label>Customer segment <input name="customer_segment" value="{{index $v "customer_segment"}}" placeholder="Consumer"></label>
+      <label>Sales channel <input name="sales_channel" value="{{index $v "sales_channel"}}" placeholder="Online"></label>
+      <label>Shipping method <input name="shipping_method" value="{{index $v "shipping_method"}}" placeholder="Standard"></label>
+      <label>Delivery days <input type="number" name="delivery_days" value="{{index $v "delivery_days"}}"></label>
+      <label>Sales representative <input name="sales_representative" value="{{index $v "sales_representative"}}"></label>
+      <label>Promotion code <input name="promotion_code" value="{{index $v "promotion_code"}}"></label>
+      <label>Customer rating (1–5) <input name="customer_rating" value="{{index $v "customer_rating"}}"></label>
+      <label>Inventory level <input type="number" name="inventory_level" value="{{index $v "inventory_level"}}"></label>
+      <label>New customer age <input type="number" name="customer_age" value="{{index $v "customer_age"}}"></label>
+      <label>New customer gender <input name="customer_gender" value="{{index $v "customer_gender"}}"></label>
+      <label style="flex-direction:row;align-items:center;gap:6px;margin-top:16px">
+        <input type="checkbox" name="returned" {{if eq (index $v "returned") "on"}}checked{{end}}> Returned</label>
+    </div>
+  </details>
+
+  <p style="margin-bottom:0"><button type="submit">Create transaction</button></p>
+</form>
+{{end}}
