@@ -32,9 +32,8 @@ func main() {
 	}
 	boltDB, err := openNoSQL(*boltPath)
 	if err != nil {
-		log.Fatalf("bbolt (%s): %v - is another program using the file?", *boltPath, err)
+		log.Fatalf("bbolt (%s): %v", *boltPath, err)
 	}
-	defer boltDB.Close()
 
 	ctx := context.Background()
 	st := &Store{sql: sqlDB, ns: boltDB}

@@ -2,6 +2,8 @@
 
 Dataset split between a SQL database (**SQLite**) and a NoSQL database (**bbolt**).
 
+[▶ YouTube video](https://youtu.be/j6GzrFlqmrY)
+
 ## Run
 
 ```bash

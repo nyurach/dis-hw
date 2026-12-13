@@ -8,8 +8,10 @@ package main
 
 import (
 	"encoding/json"
+	"fmt"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 
 	bolt "go.etcd.io/bbolt"
@@ -17,17 +19,47 @@ import (
 
 var txBucket = []byte("transactions")
 
-func openNoSQL(path string) (*bolt.DB, error) {
-	// Timeout: bbolt locks the file, so fail fast if another program has it open.
-	db, err := bolt.Open(path, 0o600, &bolt.Options{Timeout: 2 * time.Second})
-	if err != nil {
-		return nil, err
-	}
-	err = db.Update(func(tx *bolt.Tx) error {
+// nosqlDB opens the bbolt file only for the duration of one read or write and
+// closes it right away. bbolt locks its file while it is open, so keeping it
+// open permanently would stop other tools (bbolt CLI, a VS Code bbolt viewer)
+// from reading it while the app runs. Opening per operation keeps the file
+// free between requests. The RWMutex lets the app's own reads run together
+// while its writes take turns.
+type nosqlDB struct {
+	path string
+	mu   sync.RWMutex
+}
+
+const boltWait = 5 * time.Second // how long to wait if another program holds the file
+
+func openNoSQL(path string) (*nosqlDB, error) {
+	db := &nosqlDB{path: path}
+	return db, db.Update(func(tx *bolt.Tx) error {
 		_, err := tx.CreateBucketIfNotExists(txBucket)
 		return err
 	})
-	return db, err
+}
+
+func (d *nosqlDB) View(fn func(*bolt.Tx) error) error {
+	d.mu.RLock()
+	defer d.mu.RUnlock()
+	db, err := bolt.Open(d.path, 0o600, &bolt.Options{ReadOnly: true, Timeout: boltWait})
+	if err != nil {
+		return fmt.Errorf("open %s for reading: %w (is another program holding it open?)", d.path, err)
+	}
+	defer db.Close()
+	return db.View(fn)
+}
+
+func (d *nosqlDB) Update(fn func(*bolt.Tx) error) error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	db, err := bolt.Open(d.path, 0o600, &bolt.Options{Timeout: boltWait})
+	if err != nil {
+		return fmt.Errorf("open %s for writing: %w (is another program holding it open?)", d.path, err)
+	}
+	defer db.Close()
+	return db.Update(fn)
 }
 
 // doc is how a transaction looks in the NoSQL database.

@@ -7,14 +7,12 @@ import (
 	"fmt"
 	"sort"
 	"time"
-
-	bolt "go.etcd.io/bbolt"
 )
 
 // Store hides the two databases behind one API used by the web front.
 type Store struct {
 	sql *sql.DB  // SQLite
-	ns  *bolt.DB // bbolt
+	ns  *nosqlDB // bbolt, opened per operation
 	rep *Replicator
 }
 
